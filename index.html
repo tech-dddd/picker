@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학생 번호 뽑기</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: radial-gradient(ellipse at top, #273e65, #101a30 75%);
+    color: #f4f7ff;
+    font-family: system-ui, "Malgun Gothic", sans-serif;
+    text-align: center;
+  }
+  main {
+    width: min(100%, 560px);
+    padding: clamp(20px, 5vw, 42px);
+    border: 1px solid #425779;
+    border-radius: 28px;
+    background: #182641;
+    box-shadow: 0 18px 56px #080e2066;
+  }
+  h1 { margin: 0; font-size: clamp(24px, 5vw, 42px); }
+  p { margin: 8px 0 22px; color: #ccd8ee; }
+  output {
+    display: grid;
+    place-items: center;
+    min-height: clamp(115px, 34vh, 260px);
+    border-radius: 18px;
+    background: #0e192e;
+    color: #8ff2d3;
+    font-size: clamp(64px, min(20vw, 22vh), 176px);
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  output small { margin-left: .18em; font-size: .29em; }
+  button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 22px;
+    border: 0;
+    border-radius: 12px;
+    background: #8ff2d3;
+    color: #11263a;
+    font: 750 1.2rem system-ui, sans-serif;
+    cursor: pointer;
+  }
+  button:hover { background: #b6fae5; }
+  button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .attendance { margin-top: 22px; }
+  .attendance h2 { margin: 0; font-size: 1.05rem; }
+  .attendance p { margin: 6px 0 12px; font-size: .92rem; }
+  .numbers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .numbers button {
+    margin: 0;
+    padding: 0;
+    min-height: 44px;
+    border: 1px solid #536c92;
+    background: #233754;
+    color: #f4f7ff;
+    font-size: 1rem;
+  }
+  .numbers button:hover { background: #324b6e; }
+  .numbers button[aria-pressed="true"] {
+    background: #642e43;
+    border-color: #f3a5b7;
+    color: #ffe8ed;
+    text-decoration: line-through;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .drawn { animation: reveal 280ms ease-out; }
+    @keyframes reveal { from { opacity: .55; transform: scale(.88); } }
+  }
+</style>
+<main>
+  <h1>학생 번호 뽑기</h1>
+  <p>1번부터 30번까지 한 명을 뽑아요.</p>
+  <output aria-live="polite" aria-atomic="true"><span id="result">—</span></output>
+  <button id="draw" type="button">번호 뽑기</button>
+  <section class="attendance" aria-labelledby="attendance-title">
+    <h2 id="attendance-title">결석 번호 선택</h2>
+    <p>번호를 누르면 제외되고, 다시 누르면 포함돼요.</p>
+    <div class="numbers" id="numbers"></div>
+    <p id="count" role="status">추첨 대상 30명 · 결석 0명</p>
+  </section>
+</main>
+<script>
+  const drawButton = document.querySelector('#draw');
+  const result = document.querySelector('#result');
+  const numbers = document.querySelector('#numbers');
+  const count = document.querySelector('#count');
+  const studentNumbers = Array.from({ length: 30 }, (_, index) => index + 1);
+  const absent = new Set();
+  let drawnNumber = null;
+
+  for (const number of studentNumbers) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = number;
+    button.setAttribute('aria-label', `${number}번 결석`);
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      const isAbsent = !absent.has(number);
+      if (isAbsent) absent.add(number);
+      else absent.delete(number);
+      button.setAttribute('aria-pressed', String(isAbsent));
+
+      const eligibleCount = studentNumbers.length - absent.size;
+      drawButton.disabled = eligibleCount === 0;
+      count.textContent = eligibleCount === 0
+        ? '추첨할 학생이 없어요. 번호를 다시 눌러 포함해 주세요.'
+        : `추첨 대상 ${eligibleCount}명 · 결석 ${absent.size}명`;
+
+      if (isAbsent && drawnNumber === number) {
+        drawnNumber = null;
+        result.classList.remove('drawn');
+        result.textContent = '—';
+        drawButton.textContent = '번호 뽑기';
+      }
+    });
+    numbers.append(button);
+  }
+
+  drawButton.addEventListener('click', () => {
+    const eligible = studentNumbers.filter(number => !absent.has(number));
+    if (eligible.length === 0) return;
+    drawnNumber = eligible[Math.floor(Math.random() * eligible.length)];
+    const suffix = document.createElement('small');
+    suffix.textContent = '번';
+    result.replaceChildren(String(drawnNumber), suffix);
+    result.classList.remove('drawn');
+    void result.offsetWidth;
+    result.classList.add('drawn');
+    drawButton.textContent = '다시 뽑기';
+  });
+</script>
+</html>
